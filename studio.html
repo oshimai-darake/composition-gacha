@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理スタジオ ｜ 創作構図図鑑</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2f3;color:#302a30;font:16px/1.6 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px}
+section{background:white;padding:22px;border-radius:14px;margin:22px 0}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid #91848e;border-radius:6px}
+input,select,textarea{width:100%;margin-bottom:12px}
+textarea{min-height:65px}
+button{cursor:pointer;margin:5px}
+a{color:#623d62}
+h1{margin-bottom:0}
+.note{color:#6d6470;font-size:14px}
+</style>
+<main>
+<a href="./">サイトを開く</a>
+<h1>管理スタジオ</h1>
+<b id="title">創作構図図鑑</b>
+<section>
+  <h2>管理者認証（GitHub）</h2>
+  <p class="note">保存先はGitHubリポジトリ <b>oshimai-darake/composition-gacha</b> です。このリポジトリへの書き込み権限があるGitHubアカウントのトークン（Personal Access Token）を入力してください。権限のないトークンでは保存が拒否されます。トークンはこのブラウザーのセッション内にだけ保持され、サーバーには送られません（送信先はGitHub APIのみ）。</p>
+  <label>トークン<input id="token" type="password" autocomplete="off" placeholder="github_pat_... または ghp_..."></label>
+  <button id="connect" type="button">接続して読み込む</button>
+  <p class="note">トークンなしでも読み込みはできますが、保存はできません。</p>
+</section>
+<section>
+  <label>項目を検索<input id="search" type="search"></label>
+  <label>編集する項目<select id="items"></select></label>
+  <form id="editor"></form>
+</section>
+<p role="status" id="notice"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const REPO = 'oshimai-darake/composition-gacha';
+const JSON_PATH = 'data/compositions.json';
+const HTML_PATH = 'index.html';
+let rows = [];        // {key, fields} fields は id を除いたオブジェクト（キー順は元のまま）
+let shaJson = '', shaHtml = '', htmlText = '';
+let dirty = false;
+
+function token(){ return $('token').value.trim(); }
+function b64encode(text){
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  bytes.forEach((b, i) => { if(i % 0x8000 === 0) bin += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length))); });
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+async function gh(path, method = 'GET', body){
+  const res = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + path, {
+    method,
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      ...(token() ? { 'Authorization': 'Bearer ' + token() } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  return res;
+}
+async function read(){
+  const [rj, rh] = await Promise.all([gh(JSON_PATH), gh(HTML_PATH)]);
+  if(!rj.ok || !rh.ok) throw Error('読み込みに失敗しました');
+  const dj = await rj.json(), dh = await rh.json();
+  shaJson = dj.sha; shaHtml = dh.sha;
+  htmlText = b64decode(dh.content);
+  const data = JSON.parse(b64decode(dj.content));
+  rows = data.map(rec => {
+    const { id, ...fields } = rec;
+    return { key: String(id), fields };
+  });
+  dirty = false;
+  list();
+  $('notice').textContent = '読み込みました（全' + rows.length + '件）。';
+}
+function list(){
+  const q = $('search').value.toLowerCase();
+  $('items').replaceChildren(...rows.filter(r => Object.values(r.fields).join(' ').toLowerCase().includes(q))
+    .map(r => new Option(r.fields.title || Object.values(r.fields)[0], r.key)));
+  edit();
+}
+function edit(){
+  const form = $('editor'), row = rows.find(r => r.key === $('items').value);
+  form.replaceChildren();
+  if(!row) return;
+  const labels = { title: 'タイトル', ratio: '比率', tag: '特徴', fixed: '固定構図', variable: '可変要素', mood: '雰囲気タグ', moodReason: 'タグの理由', summary: '概要', promptFormat: '形式' };
+  for(const [key, v] of Object.entries(row.fields)){
+    const l = document.createElement('label'), el = document.createElement('textarea');
+    l.textContent = labels[key] || key;
+    el.name = key; el.value = v;
+    l.append(el); form.append(l);
+  }
+  const save = document.createElement('button'), del = document.createElement('button');
+  save.textContent = '変更を保存'; del.textContent = '項目を削除'; del.type = 'button';
+  form.append(save, del);
+  form.onsubmit = e => { e.preventDefault(); write(row, Object.fromEntries(new FormData(form))); };
+  del.onclick = () => { if(confirm('「' + $('items').selectedOptions[0].text + '」を削除しますか？')) write(row, null); };
+}
+function validate(row, fields){
+  if(fields === null) return;
+  const keys = Object.keys(row.fields);
+  if(Object.keys(fields).length !== keys.length || keys.some(k => typeof fields[k] !== 'string' || fields[k].length > 8000)){
+    throw Error('入力を確認してください');
+  }
+}
+function buildRecords(){
+  return rows.map(r => ({ ...r.fields, id: r.key }));
+}
+async function put(path, text, sha, message){
+  const res = await gh(path, 'PUT', { message, content: b64encode(text), sha });
+  if(res.status === 409 || res.status === 422) throw Error('他の画面で更新されました。再読み込みしてください。');
+  if(!res.ok) throw Error(res.status === 401 || res.status === 403 ? '保存が拒否されました。トークンの権限を確認してください。' : '保存に失敗しました（' + res.status + '）');
+  const d = await res.json();
+  return d.content.sha;
+}
+async function write(row, fields){
+  try {
+    if(!token()) throw Error('保存にはトークンが必要です。');
+    validate(row, fields);
+    if(fields === null) rows = rows.filter(r => r.key !== row.key);
+    else row.fields = Object.fromEntries(Object.keys(row.fields).map(k => [k, fields[k]]));
+    const records = buildRecords();
+    // 1) データJSONを保存（SHAが読み込み時点と違う＝競合ならGitHubが拒否する）
+    shaJson = await put(JSON_PATH, JSON.stringify(records, null, 2) + '\n', shaJson, (fields ? 'Update ' : 'Delete ') + row.key + ' via studio');
+    // 2) 公開ページの埋め込みデータを差し替えて保存
+    const pattern = /const data=(\[.*?\]);\s*\n/s;
+    if(!pattern.test(htmlText)) throw Error('公開ページのデータ位置が見つかりません。JSONは保存済みです。');
+    const embedded = JSON.stringify(records).replace(/</g, '\\u003c');
+    htmlText = htmlText.replace(pattern, (m, g1) => m.replace(g1, () => embedded));
+    shaHtml = await put(HTML_PATH, htmlText, shaHtml, (fields ? 'Update ' : 'Delete ') + row.key + ' via studio');
+    dirty = false;
+    await read();
+    if(fields && rows.some(r => r.key === row.key)){ $('items').value = row.key; edit(); }
+    $('notice').textContent = fields ? '変更を保存しました。' : '削除しました。';
+  } catch(e){
+    $('notice').textContent = e.message;
+    // 失敗時はサーバー側の状態に合わせて読み直す
+    read().catch(() => {});
+  }
+}
+$('items').onchange = edit;
+$('search').oninput = list;
+$('connect').onclick = () => {
+  sessionStorage.setItem('cg-token', token());
+  read().catch(e => $('notice').textContent = e.message);
+};
+$('token').value = sessionStorage.getItem('cg-token') || '';
+read().catch(e => $('notice').textContent = e.message);
+</script>
+</html>
