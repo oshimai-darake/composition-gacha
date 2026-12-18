@@ -180,58 +180,108 @@ function shiuFeatures(d){
   const t=d.fixed+' '+d.tag;
   const has=re=>re.test(t);
   const f={labels:[]};
-  if(has(/中央|中心|真ん中/))f.labels.push('中央配置');
-  else if(has(/左(?!手|目|肩|腕|足|頬|耳)/)&&!has(/右(?!手|目|肩|腕|足|頬|耳)/))f.labels.push('左寄り');
-  else if(has(/右(?!手|目|肩|腕|足|頬|耳)/)&&!has(/左(?!手|目|肩|腕|足|頬|耳)/))f.labels.push('右寄り');
-  else if(has(/片側|寄せ|端に|隅/))f.labels.push('片側配置');
-  f.overhead=has(/俯瞰|見下ろ|上から|頭上から|高い位置|真上/);if(f.overhead)f.labels.push('俯瞰');
-  f.low=has(/あおり|煽り|見上げ|下から|低い位置|低視点|低め|地面|足元から/);if(f.low&&!f.overhead)f.labels.push('あおり');
-  f.profile=has(/横顔|真横|横向き/);if(f.profile)f.labels.push('横顔');
-  f.back=has(/後ろ姿|背中|背面|後頭部|振り返/);if(f.back)f.labels.push('後ろ姿');
-  f.diagonal=has(/斜め|対角|傾け|傾き/);if(f.diagonal)f.labels.push('斜め・対角');
-  f.foreground=has(/手前|前景|ぼか|大きく置/);if(f.foreground)f.labels.push('手前あり');
+  f.overhead=has(/俯瞰|見下ろ|上から|頭上から|高い位置|真上/);
+  f.low=has(/あおり|煽り|見上げ|下から|低い位置|低視点|低め|地面|足元から/);
+  f.profile=has(/横顔|真横|横向き/);
+  f.back=has(/後ろ姿|背中|背面|後頭部|振り返/);
+  f.diagonal=has(/斜め|対角|傾け|傾き/);
+  f.foreground=has(/手前|前景|ぼか|大きく置/);
   f.window=has(/窓|枠|フレーム|囲う|囲む|額縁|扉|ドア/);
   f.mirror=has(/鏡|反射|映|ガラス|透明/);
   f.indoor=has(/棚|カウンター|店|室内|部屋|机|テーブル/);
   f.whitespace=has(/余白|空白|開放|広い/);
-  f.sitting=has(/座|寝|横たわ|伏せ|仰向け/);if(f.sitting)f.labels.push('座る・寝る');
-  f.floating=has(/浮|空中|飛|舞い|渦/);if(f.floating)f.labels.push('浮遊');
-  f.nature=has(/空(?!間|中)|海|森|花|雨|雪|風(?!景)|草|山|川|星|月|太陽|風景/);
-  f.closeup=has(/接写|レンズ|拡大|片目|極端な近/);if(f.closeup)f.labels.push('接写');
+  f.sitting=has(/座|寝|横たわ|伏せ|仰向け/);
+  f.floating=has(/浮|空中|飛|舞い|渦/);
+  f.nature=has(/空(?!間|中)|海|森|花|雨|雪|草|山|川|星|月|太陽|風景/);
+  f.closeup=has(/接写|レンズ|拡大|片目|極端な近/);
+  f.handReach=has(/手を伸ば|腕を伸ば|差し出|手をかざ|指を|指先/);
+  f.holding=has(/持つ|持ち|抱え|握る|手に取/);
+  f.looking=has(/見つめ|視線|目が合|覗|見上げる|見下ろす|眺め/);
+  f.touching=has(/触れ|撫で|なぞる|押さえ/);
+  f.releasing=has(/放た|放つ|投げ|吹き|飛ばす|落とす/);
+  f.opening=has(/開く|開け|めくる|広げる/);
+  f.eating=has(/食べ|飲む|口に|頬張/);
+  f.walking=has(/歩く|走る|跳ぶ|踏み切|前進|駆け/);
+  f.leaning=has(/寄りかか|もたれ|頬を寄せ|身を乗り出|乗り出し/);
   return f;
+}
+function shiuProp(d,hash,f){
+  const vars=(d.variable||'').split(/[、,]/).map(x=>x.trim()).filter(x=>x&&x!=='なし');
+  const propVars=vars.filter(x=>x.length<=7&&!/。|形状|紙質|室内|風景|景色|時間帯|場所|材質|天候|側光|素材|列車|飛行船|温室|古城|店舗|空間|部屋|^窓$|窓枠|色$|表情|視線|姿勢|角度|距離|明度|温度|強さ|種類|意匠|仕上げ|織り|印刷|色温度|用途|目的|組み合わせ|目つき|広がり|街景|背景|滑走路|舞踊|作業|選ぶ|調整|形$|関係|割合|順序|方向|位置|高さ|大きさ|量$|度$|遠景|^庭$|裏面|背景色|清掃|軌道|生活用品|日用品|小物$|道具$|物体|品物|裁縫|柄|光$|路地|材$|具$|反射材|引き戸|寝具|作業|清掃|点検|準備|仕度|整列|模様|図柄|素材|部品|用品|器具|装置|仕掛け|有無|左右差|動き|性格|修理|固定|持ち上げる|合う|台$/.test(x));
+  const concrete=/封蝋|便り|手紙|本|鍵|時計|傘|瓶|グラス|鏡|花|リボン|宝石|布|紙飛行機|鳥|使い魔|柵|標本|容器|ラベル|棚|虫眼鏡|片眼鏡|レンズ|楽譜|カード|人形|鞄|箱|刷毛|皿|カップ|椅子|机|扉|階段|手すり|ちょうちん|灯|荷物|紋章|服|帽子|靴|手袋|ネックレス|ブローチ|ペンダント|指輪|扇|杖|剣|弓|楽器|ピアノ|カメラ|電話|ランプ|キャンドル|ケーキ|パン|果物|りんご|レモン|苺|お菓子|飴|チョコ|クッキー|紅茶|コーヒー|蜂蜜|バター|猫|犬|兎|蝶|羽|貝|石|雪|氷|水滴|雫|泡|煙|湯気|星|月|雲|虹|葉|枝|薔薇|百合|桜|金魚|鶴|鳩|狐|鹿|馬|羊/;
+  const concreteVars=propVars.filter(x=>concrete.test(x));
+  const rainFit=concreteVars.filter(x=>/傘|水|雨|ガラス|透明|雫|瓶|グラス|鏡|布|リボン|宝石|銀|花|手紙|本|鍵|時計/.test(x));
+  const priority=['傘','透明','ガラス','瓶','グラス','鏡'];rainFit.sort((a,b)=>{const pa=priority.findIndex(k=>a.includes(k)),pb=priority.findIndex(k=>b.includes(k));return (pa<0?99:pa)-(pb<0?99:pb)});let chosen=rainFit.length?rainFit[0]:(concreteVars.length?concreteVars[hash%concreteVars.length]:'');
+  const map={'封蝋':'封蝋の手紙','表面の水滴や霜':'水滴のついたガラス','標本':'雫の標本瓶','容器':'ガラス瓶','花':'白い花','宝石':'ターコイズの宝石','傘':'透明な傘','薄布':'透ける薄布','ガラス':'水滴のついたガラス','手紙':'封蝋の手紙','本':'古い本','鍵':'銀の鍵','時計':'銀の懐中時計','鏡':'手鏡','リボン':'白いリボン','布':'白い布'};
+  if(map[chosen])chosen=map[chosen];
+  if(!chosen){
+    const words=['パンケーキ','ケーキ','手紙','傘','鏡','ガラス','瓶','棚','椅子','机','扉','階段','花','布','リボン','宝石','鍵','本','時計','皿','カップ','ちょうちん','灯','荷物','紋章','帽子','靴','扇','杖','楽器','カメラ','ランプ','猫','鳥','蝶','羽','貝','雪','氷','泡','煙','湯気','星','月','雲','虹','葉','枝','飾り','容器','標本','カード','人形','鞄','箱','刷毛','楽譜','レンズ','虫眼鏡','片眼鏡','グラス','窓'];
+    const found=words.filter(w=>(d.title+d.fixed).includes(w));
+    if(found.length)chosen=found[hash%found.length];
+  }
+  if(map[chosen])chosen=map[chosen];
+  if(!chosen)chosen=f.window?'曇ったガラス':f.mirror?'反射するガラス':['雫ビーズの小瓶','銀の鍵','白い花','封蝋の手紙'][hash%4];
+  return chosen;
+}
+function shiuBg(d,hash,f){
+  const vars=(d.variable||'').split(/[、,]/).map(x=>x.trim()).filter(x=>x&&x!=='なし');
+  const scenery=vars.filter(x=>x.length<=9&&/列車|飛行船|温室|古城|森|海|街|滑走路|石橋|回廊|廃墟|桟橋/.test(x));
+  if(scenery.length)return scenery[hash%scenery.length];
+  if(f.window)return '雨上がりの風景';
+  if(f.indoor)return '棚の並ぶ室内';
+  if(f.nature)return '雨上がりの空';
+  if(f.whitespace)return '広い余白';
+  if(f.mirror)return '反射の重なる空間';
+  return hash%2?'淡い余白':'雨上がりの空';
 }
 function shiuLine(d){
   const f=shiuFeatures(d);
   const hash=[...d.id].reduce((a,c)=>a+c.charCodeAt(0)*7,0);
-  const catLabel={F:'顔面',B:'バスト',W:'腰上',A:'全身'}[d.id[0]];
-  const traits={
-    F:['ループツインテールを画面端へ流す','ベレー帽の縁をフレームにする','白い瞳へ視線を集める','長いサイドロックを頬に沿わせる'],
-    B:['宝石ブローチと白リボンを胸元の見せ場にする','左右非対称のアームウェアを見せる','ループツインテールを肩へ流す','サテンの艶を胸元に集める'],
-    W:['ドレープスカートの揺れを見せる','左右非対称のアームウェアを見せる','雫ビーズの刺繍を腰元で光らせる','ループツインテールを腰の動きに遅らせる'],
-    A:['ブーツリボンの雫を見せる','ドレープとプリーツの広がりを見せる','ベレー帽からブーツ裏のターコイズまで通す','ループツインテールを全身の流れにする']
-  }[d.id[0]];
-  const trait=traits[hash%traits.length];
-  const angle=f.labels.filter(l=>/配置|寄り|俯瞰|あおり|横顔|後ろ姿|斜め|接写|浮遊|座る/.test(l)).slice(0,2).join('・');
-  const pose=catLabel+(angle?'・'+angle:'')+'、'+trait;
-  const vars=(d.variable||'').split(/[、,]/).map(x=>x.trim()).filter(x=>x&&x!=='なし');
-  const scenery=vars.filter(x=>x.length<=9&&/列車|飛行船|温室|古城|風景|景色|森|海|街/.test(x)&&!/裏面|背景色/.test(x));
-  const propVars=vars.filter(x=>x.length<=9&&!/。|形状|紙質|室内|風景|景色|時間帯|場所|材質|天候|側光|素材|列車|飛行船|温室|古城|店舗|空間|部屋|^窓$|窓枠|色$|表情|視線|姿勢|角度|距離|明度|温度|強さ|種類|意匠|仕上げ|織り|印刷|色温度|用途|目的|組み合わせ|目つき|広がり|街景|背景|滑走路|舞踊|作業|選ぶ|調整|形$|関係|割合|順序|方向|位置|高さ|大きさ|量$|度$|遠景|^庭$|裏面|背景色|清掃|軌道/.test(x)).map(x=>x.replace(/^表面の/,''));
-  const rainFit=propVars.filter(x=>/傘|水|雨|ガラス|透明|雫|瓶|グラス|鏡|布|リボン|宝石|銀|花|手紙|本|鍵|時計/.test(x));
-  const chosen=rainFit.length?rainFit[hash%rainFit.length]:(propVars.length?propVars[hash%propVars.length]:'');
-  const motif=/雫|水|雨/.test(chosen)?'銀の金具':'雫ビーズ';
-  const prop=chosen?chosen+'と'+motif:(f.window?'曇ったガラスと水滴':f.mirror?'反射するガラスと雫ビーズ':f.foreground?'手前のぼけた小物と雫ビーズ':'雫ビーズ');
-  let bg;
-  if(scenery.length)bg=scenery[hash%scenery.length]+(f.window?'を窓の外に':'を背景に');
-  else if(f.window)bg='窓と雨上がりの風景';
-  else if(f.indoor)bg='棚のある室内';
-  else if(f.nature)bg='雨上がりの自然';
-  else if(f.whitespace)bg='余白の広い背景';
-  else if(f.foreground)bg='手前にぼけた前景、奥は簡略化';
-  else if(f.mirror)bg='反射のある空間';
-  else bg='簡略化した背景';
-  const lightBase={delicate:'柔らかな拡散光',silent:'淡い側光',pop:'明るい正面光',unique:'色光のアクセント',elegant:'窓からの柔光',dynamic:'強い斜光',meta:'均一な面光',allur:'低めの逆光'}[d.mood]||'柔らかな光';
-  const lightAccent=['サテンに艶','雫ビーズに反射','白い瞳に反射','銀の金具に反射'][hash%4];
-  return '氷雨シウなら　ポーズ：'+pose+'／小道具：'+prop+'／背景：'+bg+'／光：'+lightBase+'、'+lightAccent;
+  const prop=shiuProp(d,hash,f);
+  const bg=shiuBg(d,hash,f);
+  const expr={delicate:'やわらかく微笑む',silent:'静かに見つめる',pop:'にっこり笑う',unique:'不思議そうに首をかしげる',elegant:'上品に微笑む',dynamic:'生き生きと笑う',meta:'まっすぐこちらを見る',allur:'伏し目がちに微笑む'}[d.mood]||'微笑む';
+  const trait={
+    F:['ループツインテールが頬の横で丸く収まる','ベレー帽の縁が顔を囲う','白い瞳と長いまつ毛が際立つ','長いサイドロックが頬に沿う'],
+    B:['宝石ブローチと白リボンが胸元で光る','左右非対称のアームウェアが目を引く','ループツインテールが肩へ流れる','ターコイズのサテンに艶が走る'],
+    W:['ドレープスカートが遅れて揺れる','左右非対称のアームウェアが見える','雫ビーズの刺繍が腰元で光る','ループツインテールが体の動きに遅れる'],
+    A:['ブーツリボンの雫が揺れる','ドレープとプリーツが大きく広がる','ベレー帽からブーツ裏のターコイズまで目が通る','ループツインテールが全身の流れを作る']
+  }[d.id[0]][hash%4];
+  const light={delicate:'柔らかな光',silent:'淡い側光',pop:'明るい光',unique:'色のついた光',elegant:'窓からの柔光',dynamic:'強い斜光',meta:'均一な光',allur:'低めの逆光'}[d.mood]||'柔らかな光';
+  let action;
+  if(prop.includes('傘'))action='透明な傘を差し、骨組みが顔を囲う';
+  else if(/魔法|呪い|御呪い|祈り|願い/.test(d.fixed+d.title))action=prop+'へ指を立てて御呪いをかける';
+  else if(f.eating)action=prop+'を前にして、ひと口を楽しみに待つ';
+  else if(f.releasing)action='腕を対角線上へ伸ばし、'+prop+'を放った瞬間を捉える';
+  else if(f.handReach)action=prop+'へ指先を伸ばし、触れる直前で止まる';
+  else if(f.touching)action=prop+'にそっと指先で触れる';
+  else if(f.opening)action=prop+'を開き、中を覗き込む';
+  else if(f.holding)action=prop+'を両手で大切そうに持ち上げる';
+  else if(f.floating&&d.id[0]!=='F')action='空中で体をひねり、散らばる'+prop+'へ手を伸ばす';
+  else if(f.sitting&&d.id[0]!=='F')action='座ったまま'+prop+'を膝の近くに置き、こちらへ顔を向ける';
+  else if(f.closeup)action=prop+'越しに白い瞳が大きく映る';
+  else if(f.leaning)action=prop+'へ身を乗り出し、顔を近づける';
+  else if(f.walking)action=bg+'へ向かって一歩を踏み出す';
+  else if(f.looking)action=prop+'を見つめ、視線がこちらへ移る';
+  else action=prop+'のそばで'+({F:'こちらを見つめる',B:'胸元に手を添えて'+expr,W:'体を少しひねって'+expr,A:'一歩踏み出して振り返る'}[d.id[0]]);
+  let frame;
+  if(f.closeup||d.id[0]==='F')frame='顔いっぱいの接写で、'+trait;
+  else if(f.floating)frame=trait;
+  else if(f.sitting)frame='座った姿勢で脚を流し、'+trait;
+  else if(f.overhead)frame='上から見下ろす角度で、'+trait;
+  else if(f.low)frame='下から見上げる角度で、'+trait;
+  else if(f.profile)frame='横顔のシルエットが際立ち、'+trait;
+  else if(f.back)frame='後ろ姿から振り返り、'+trait;
+  else if(f.diagonal)frame='体と腕が対角線を作り、'+trait;
+  else frame=trait;
+  let space;
+  if(f.foreground)space='手前に大きくぼけた雫ビーズと銀の小物が入り、奥のシウへ視線が抜ける';
+  else if(f.window)space='窓枠が画面を切り取り、窓の外に'+bg+'が見える';
+  else if(f.mirror)space='ガラスや鏡の反射が顔と重なる';
+  else if(f.whitespace)space=bg+'の中にシウが片側へ寄って置かれる';
+  else if(f.indoor)space='背後に'+bg+'が広がる';
+  else space=bg==='淡い余白'?'周囲は淡い余白で、シウが浮かび上がる':'背景に'+bg+'が広がる';
+  const scene='氷雨シウなら、'+action+'絵。'+frame+'。'+space+'、'+light+'が雫ビーズを光らせる。';
+  return scene;
 }
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}function btn(txt,cls,fn){const b=el('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b}function filtered(selectedCategory=category){const q=$('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);return data.filter(d=>(!selectedCategory||d.id[0]===selectedCategory)&&(!$('ratio').value||d.ratio===$('ratio').value)&&(!favoritesOnly||favorites.has(d.id))&&(!$('moodFilter').value||d.mood===$('moodFilter').value)&&q.every(t=>[d.id,d.title,d.tag,d.fixed,d.variable,d.mood,cats[d.id[0]]].join(' ').toLowerCase().includes(t))).sort((a,b)=>'BWFA'.indexOf(a.id[0])-'BWFA'.indexOf(b.id[0])||a.id.localeCompare(b.id))}
 function saveFav(d){if(favorites.has(d.id))favorites.delete(d.id);else favorites.add(d.id);try{localStorage.setItem('atlas-favorites-v1',JSON.stringify([...favorites]))}catch(e){}render()}
